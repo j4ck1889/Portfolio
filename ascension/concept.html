@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ascension — planche de concepts pixel art</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Special+Elite&display=swap" rel="stylesheet">
+<style>
+  :root { --bg: #0b0f14; --panel: #131b24; --text: #e8e0d0; --dim: #8fa0a8; --brass: #d9a441; --cyan: #7aeaff; --serif: "Cinzel", Georgia, serif; --type: "Special Elite", "Courier New", monospace; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: radial-gradient(ellipse at 50% 0%, #1b2a36, var(--bg) 60%); color: var(--text); font: 16px/1.55 var(--type); }
+  main { max-width: 1240px; margin: 0 auto; padding: 40px 20px 80px; }
+  h1 { font-family: var(--serif); font-weight: 700; letter-spacing: .12em; text-transform: uppercase; font-size: clamp(28px, 5vw, 48px); margin: 0; color: var(--brass); }
+  .lead { color: var(--dim); max-width: 70ch; margin: 8px 0 28px; }
+  h2 { font-family: var(--serif); letter-spacing: .2em; text-transform: uppercase; font-size: 15px; color: var(--cyan); margin: 54px 0 14px; padding-bottom: 6px; border-bottom: 1px solid #25394a; }
+  canvas { image-rendering: pixelated; image-rendering: crisp-edges; display: block; background: #0c1016; border: 2px solid #25394a; max-width: 100%; height: auto; }
+  .row { display: flex; gap: 22px; flex-wrap: wrap; align-items: flex-start; }
+  .card { background: var(--panel); border: 1px solid #25394a; padding: 14px; }
+  .card figcaption, .cap { font-size: 13px; color: var(--dim); margin-top: 8px; max-width: 46ch; }
+  figure { margin: 0; }
+  .notes { max-width: 52ch; }
+  .notes li { margin-bottom: 8px; }
+  .sw { display: flex; flex-wrap: wrap; gap: 6px; }
+  .sw i { width: 34px; height: 34px; display: block; border: 1px solid #000; }
+  .opt { background: var(--panel); border: 1px solid #25394a; padding: 16px 18px; flex: 1 1 320px; }
+  .opt b { font-family: var(--serif); color: var(--brass); letter-spacing: .1em; }
+  .opt.rec { border-color: var(--brass); }
+  .tag { display: inline-block; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; background: var(--brass); color: #111; padding: 1px 8px; margin-left: 8px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Ascension</h1>
+  <p class="lead">Planche de concepts en pixel art, avant le code. Titre de travail. Tout est dessiné en code, pixel par pixel, avec une palette limitée. Dis-moi ce qui te plaît, ce qui sonne faux, et ce que tu veux changer.</p>
+
+  <h2>1 · Quill, l'Horloger tireur</h2>
+  <div class="row" id="rowQuill"></div>
+
+  <h2>2 · La salle, vue en trois quarts</h2>
+  <canvas id="room"></canvas>
+  <p class="cap">Une salle du premier biome, « Les Chaudières ». Quill tire sur un Garde-vapeur (zone rouge : son coup arrive), une Sentinelle lui tire dessus, et la bulle cyan du Cadran ralentit tout ce qui entre dedans. La porte de sortie reste verrouillée tant que la salle n'est pas vidée.</p>
+
+  <h2>3 · Les ennemis du premier biome</h2>
+  <div class="row" id="rowFoes"></div>
+
+  <h2>4 · Interface</h2>
+  <div class="row" id="rowHud"></div>
+
+  <h2>5 · Palette</h2>
+  <div class="sw" id="sw"></div>
+  <p class="cap">Une trentaine de couleurs. Des teintes froides pour le décor (acier, bleu-vert) et des couleurs chaudes réservées à ce qui compte : laiton, braise, danger. Le cyan est réservé au temps (le Cadran), le vert toxique à la corruption.</p>
+
+  <h2>6 · Décisions à prendre</h2>
+  <div class="row">
+    <div class="opt rec"><b>A · Pixel art 2D pur</b><span class="tag">le plus réaliste</span><br>Tout en sprites 2D, vue en trois quarts. Rendu authentique, fonctionne partout, plus rapide à finir. Chaque personnage demande des animations dans 4 ou 8 directions.</div>
+    <div class="opt"><b>B · Sprites pixel dans un décor 3D</b><br>Les personnages restent en pixel art, le décor est en 3D (lumières, ombres, profondeur). Plus spectaculaire, mais plus de technique à gérer. C'est le style « HD-2D ».</div>
+  </div>
+  <p class="cap" style="max-width:80ch">Si tu as des images de référence (jeux, illustrations, même générées par IA), colle-les : je m'en sers comme direction de style (couleurs, ambiance, proportions), pas pour les copier dans le jeu.</p>
+</main>
+
+<script>
+'use strict';
+(() => {
+const P = {
+  ink: '#0c1016', d1: '#141c24', d2: '#1f2c36', d3: '#2e4250', d4: '#456276', d5: '#6a8a9a',
+  brassD: '#6a4616', brass: '#c48a2c', brassL: '#f0cf7a', copD: '#5a2c10', cop: '#b0601c', copL: '#e29a5c',
+  skinD: '#9a6240', skin: '#d6a07a', skinL: '#efc8a4', hairD: '#5c666c', hair: '#98a4aa',
+  coatD: '#17303a', coat: '#27505a', coatL: '#3e7a84', brownD: '#3a2616', brown: '#6a4528', brownL: '#8a6038',
+  white: '#e8e0d0', grey: '#9aa0a0', steam: '#c8d0d4', ember: '#ff7a2a', yellow: '#ffd23a',
+  cyan: '#2a98b0', cyanL: '#7aeaff', green: '#3aa03a', greenL: '#86ff6a', redD: '#7a1e14', red: '#d63e2a'
+};
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+
+// ---------- petite bibliothèque de pixel art ----------
+function mk(w, h, m = 0) {
+  const c = document.createElement('canvas'); c.width = w + 2 * m; c.height = h + 2 * m; const x = c.getContext('2d', { willReadFrequently: true }); x.imageSmoothingEnabled = false; x.translate(m, m);
+  const o = { c, x, w, h, m };
+  o.px = (X, Y, col) => { x.fillStyle = col; x.fillRect(Math.round(X), Math.round(Y), 1, 1); };
+  o.rect = (X, Y, W, H, col) => { x.fillStyle = col; x.fillRect(Math.round(X), Math.round(Y), Math.round(W), Math.round(H)); };
+  o.line = (x0, y0, x1, y1, col) => { x0 = Math.round(x0); y0 = Math.round(y0); x1 = Math.round(x1); y1 = Math.round(y1); const dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1; let e = dx + dy; for (;;) { o.px(x0, y0, col); if (x0 === x1 && y0 === y1) break; const e2 = 2 * e; if (e2 >= dy) { e += dy; x0 += sx; } if (e2 <= dx) { e += dx; y0 += sy; } } };
+  o.disc = (cx, cy, r, col) => { for (let y = -r; y <= r; y++) for (let X = -r; X <= r; X++) if (X * X + y * y <= r * r + r * .6) o.px(cx + X, cy + y, col); };
+  o.ell = (cx, cy, rx, ry, col) => { for (let y = -ry; y <= ry; y++) for (let X = -rx; X <= rx; X++) if (X * X / (rx * rx) + y * y / (ry * ry) <= 1.05) o.px(cx + X, cy + y, col); };
+  o.poly = (pts, col) => { let minY = 1e9, maxY = -1e9; pts.forEach(p => { minY = Math.min(minY, p[1]); maxY = Math.max(maxY, p[1]); }); for (let y = Math.floor(minY); y <= Math.ceil(maxY); y++) { const xs = []; for (let i = 0; i < pts.length; i++) { const a = pts[i], b = pts[(i + 1) % pts.length]; const y0 = a[1], y1 = b[1]; const yy = y + .5; if ((y0 <= yy && y1 > yy) || (y1 <= yy && y0 > yy)) xs.push(a[0] + (yy - y0) / (y1 - y0) * (b[0] - a[0])); } xs.sort((p, q) => p - q); for (let i = 0; i + 1 < xs.length; i += 2) for (let X = Math.round(xs[i]); X < Math.round(xs[i + 1]); X++) o.px(X, y, col); } };
+  o.dith = (X0, Y0, W, H, col, lv) => { for (let y = 0; y < H; y++) for (let X = 0; X < W; X++) if (BAYER[((Y0 + y) & 3) * 4 + ((X0 + X) & 3)] < lv) o.px(X0 + X, Y0 + y, col); };
+  o.outline = col => { const W = c.width, H = c.height, id = x.getImageData(0, 0, W, H), d = id.data, out = new Uint8ClampedArray(d), [r, g, b] = rgb(col); for (let y = 0; y < H; y++) for (let X = 0; X < W; X++) { const i = (y * W + X) * 4 + 3; if (d[i] > 0) continue; const n = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => { const xx = X + dx, yy = y + dy; return xx >= 0 && yy >= 0 && xx < W && yy < H && d[(yy * W + xx) * 4 + 3] > 0; }); if (n) { out[i - 3] = r; out[i - 2] = g; out[i - 1] = b; out[i] = 255; } } x.putImageData(new ImageData(out, W, H), 0, 0); };
+  return o;
+}
+const show = (host, spr, scale, cap) => { const f = document.createElement('figure'); f.className = 'card'; spr.c.style.width = spr.c.width * scale + 'px'; f.appendChild(spr.c); if (cap) { const t = document.createElement('figcaption'); t.innerHTML = cap; f.appendChild(t); } host.appendChild(f); };
+
+// =====================================================================
+//  QUILL
+// =====================================================================
+function quill(pose) {
+  const S = mk(62, 66, 2), t = S;
+  // ombre
+  S.ell(24, 63, 13, 3, '#0a0d12');
+  // bras gauche (arrière) + montre à gousset
+  S.poly([[14, 26], [19, 26], [15, 43], [10, 43]], P.coatD);
+  S.rect(10, 43, 4, 3, P.skinD); S.line(11, 46, 11, 50, P.brassD);
+  S.disc(11, 53, 3, P.brass); S.disc(11, 53, 2, P.brassL); S.px(11, 53, P.brassD); S.px(10, 52, P.white);
+  if (pose === 'cadran') for (let a = 0; a < 20; a++) { const an = a / 20 * 6.283; S.px(11 + Math.cos(an) * 8, 53 + Math.sin(an) * 8, a % 2 ? P.cyanL : P.cyan); }
+  // jambes et bottes
+  S.rect(17, 50, 6, 11, P.d3); S.rect(24, 50, 6, 11, P.d4); S.rect(24, 50, 1, 11, P.d3);
+  S.rect(15, 60, 9, 4, P.brownD); S.rect(23, 60, 10, 4, P.brown); S.rect(23, 60, 10, 1, P.brownL); S.px(26, 61, P.brass); S.px(18, 61, P.brass);
+  // manteau
+  S.poly([[15, 24], [30, 24], [34, 36], [35, 51], [11, 51], [14, 36]], P.coat);
+  S.poly([[11, 51], [8, 55], [15, 53]], P.coatD);
+  S.rect(31, 28, 3, 22, P.coatL); S.rect(12, 30, 3, 21, P.coatD);
+  for (let y = 0; y < 4; y++) S.rect(13 + y, 46 + y, 4, 1, P.coatD);
+  // gilet et boutons
+  S.poly([[24, 26], [30, 26], [31, 44], [25, 44]], P.brown); S.rect(24, 26, 1, 18, P.brownD);
+  for (const y of [30, 34, 38]) S.px(28, y, P.brassL);
+  S.poly([[25, 24], [29, 24], [28, 28]], P.white);
+  // ceinture, poche, bandoulière
+  S.rect(14, 43, 20, 3, P.brownD); S.rect(24, 43, 3, 3, P.brass); S.px(25, 44, P.brassL); S.rect(16, 46, 4, 4, P.brown); S.rect(16, 46, 4, 1, P.brownL);
+  S.line(16, 27, 31, 43, P.brownD); S.line(17, 27, 32, 43, P.brown);
+  for (let i = 0; i < 5; i++) S.px(18 + i * 3, 29 + Math.round(i * 3.2), P.brassL);
+  // épaulette
+  S.disc(16, 26, 2, P.brass); S.px(16, 26, P.brassD);
+  // cou et tête
+  S.rect(21, 20, 4, 5, P.skinD);
+  S.poly([[18, 22], [28, 22], [29, 26], [17, 26]], P.coatD);
+  S.ell(24, 14, 7, 8, P.skin); S.rect(18, 15, 3, 4, P.skinD); S.rect(30, 12, 2, 6, P.skinL);
+  S.poly([[15, 14], [16, 6], [23, 2], [30, 5], [31, 9], [27, 8], [23, 8], [19, 10], [18, 16]], P.hair);
+  S.rect(16, 8, 3, 8, P.hairD);
+  S.line(17, 8, 31, 7, P.brownD);
+  S.disc(28, 7, 3, P.brass); S.disc(28, 7, 2, P.cyan); S.px(27, 6, P.cyanL); S.px(29, 8, P.brassL);
+  S.rect(28, 13, 2, 1, P.ink); S.rect(27, 11, 3, 1, P.hairD); S.px(31, 15, P.skinL); S.px(31, 16, P.skin);
+  S.rect(28, 17, 4, 1, P.hair); S.rect(28, 19, 2, 2, P.hair); S.px(29, 18, P.skinD);
+  // bras droit + revolver à pistons
+  S.poly([[30, 26], [34, 26], [41, 31], [38, 35]], P.coat); S.poly([[34, 26], [36, 26], [41, 31], [40, 33]], P.coatL);
+  S.rect(40, 32, 3, 3, P.skin);
+  S.rect(41, 35, 3, 6, P.brownD); S.rect(41, 35, 1, 6, P.brown);
+  S.rect(42, 29, 7, 6, P.brass); S.rect(42, 29, 7, 1, P.brassL); S.rect(42, 34, 7, 1, P.brassD);
+  S.disc(47, 32, 3, P.brassL); S.disc(47, 32, 2, P.brass); S.px(46, 31, P.brassD); S.px(48, 33, P.brassD); S.px(47, 31, P.d2);
+  S.rect(50, 31, 11, 3, P.d4); S.rect(50, 31, 11, 1, P.d5); S.rect(50, 33, 11, 1, P.d3); S.rect(55, 30, 2, 5, P.brass);
+  S.rect(45, 27, 12, 1, P.d5); S.rect(45, 28, 12, 1, P.d3);
+  S.rect(41, 26, 5, 3, P.brass); S.px(43, 27, P.cyanL); S.px(42, 27, P.brassD);
+  if (pose === 'fire') { S.disc(63, 32, 3, P.yellow); S.disc(63, 32, 1, P.white); S.line(60, 28, 66, 26, P.ember); S.line(60, 36, 66, 38, P.ember); }
+  S.outline(P.ink);
+  return S;
+}
+{
+  const host = document.getElementById('rowQuill'), a = quill('idle'), b = quill('fire'), c = quill('cadran');
+  show(host, a, 7, 'Au repos. Manteau long, gilet, lunettes de réparateur relevées sur le front, bandoulière de cartouches en laiton.');
+  show(host, b, 7, 'Tir. Le revolver à pistons : cylindre en laiton, tubes de pression au-dessus du canon, petit manomètre cyan.');
+  show(host, c, 7, 'Cadran. La montre à gousset de sa main libre émet des anneaux cyan : le temps ralentit autour de lui.');
+  const n = document.createElement('div'); n.className = 'notes'; n.innerHTML = `<b style="color:var(--brass);font-family:var(--serif);letter-spacing:.1em">PERSONNALITÉ & LECTURE</b><ul>
+    <li><b>Silhouette :</b> long manteau + canon qui dépasse. Lisible en 10 pixels de haut.</li>
+    <li><b>Couleurs :</b> bleu-vert froid pour le corps, laiton chaud pour ce qui est important (arme, montre).</li>
+    <li><b>Âge :</b> cheveux gris et barbiche : trente ans de métier dans la tour.</li>
+    <li><b>Animations à prévoir :</b> marche, esquive, tir, rechargement, Cadran, coup reçu, mort. Environ 8 à 12 images par direction.</li></ul>`; host.appendChild(n);
+  // silhouette
+  const sil = mk(b.w, b.h, 2); sil.x.drawImage(b.c, -2, -2); sil.x.globalCompositeOperation = 'source-in'; sil.x.fillStyle = '#e8e0d0'; sil.x.fillRect(-2, -2, 200, 200);
+  const small = mk(b.w, b.h, 2); small.x.drawImage(sil.c, -2, -2); small.c.style.width = small.c.width * 2 + 'px';
+  const f = document.createElement('figure'); f.className = 'card'; f.appendChild(small.c); const t = document.createElement('figcaption'); t.textContent = 'Test de silhouette, à la taille réelle en jeu. Si elle se lit, le personnage fonctionne.'; f.appendChild(t); host.appendChild(f);
+}
+
+// =====================================================================
+//  ENNEMIS
+// =====================================================================
+function garde() {
+  const S = mk(52, 62, 2);
+  S.ell(26, 59, 15, 3, '#0a0d12');
+  // dos : réservoir à vapeur
+  S.rect(8, 16, 7, 22, P.d3); S.rect(8, 16, 7, 2, P.d5); S.rect(10, 8, 3, 9, P.d4); S.rect(20, 8, 3, 6, P.d4);
+  S.disc(11, 6, 3, P.steam); S.disc(14, 3, 2, P.white); S.disc(21, 5, 2, P.steam);
+  // jambes
+  S.rect(17, 42, 8, 16, P.d3); S.rect(27, 42, 8, 16, P.d4); S.rect(15, 56, 11, 4, P.ink); S.rect(26, 56, 11, 4, P.d1); S.rect(17, 42, 8, 2, P.brassD);
+  // torse
+  S.poly([[14, 20], [40, 20], [42, 36], [40, 46], [14, 46], [12, 36]], P.d4); S.rect(14, 20, 26, 2, P.d5); S.rect(14, 44, 26, 2, P.d2);
+  S.rect(16, 30, 22, 4, P.brass); S.rect(16, 30, 22, 1, P.brassL); for (let x = 18; x < 38; x += 5) S.px(x, 32, P.brassD);
+  S.disc(27, 25, 2, P.brass);
+  // épaules
+  S.ell(14, 22, 5, 4, P.brass); S.ell(40, 22, 5, 4, P.brass); S.rect(10, 20, 8, 1, P.brassL);
+  // casque
+  S.ell(27, 14, 8, 8, P.d4); S.rect(19, 14, 16, 2, P.d2); S.rect(21, 14, 12, 2, P.ember); S.rect(21, 14, 12, 1, P.yellow); S.rect(19, 8, 16, 1, P.d5); S.px(27, 5, P.brass);
+  // bras massue
+  S.rect(41, 26, 5, 14, P.d3); S.rect(44, 36, 3, 18, P.brownD); S.rect(42, 48, 7, 8, P.d2); S.rect(42, 48, 7, 1, P.d5);
+  // bouclier tour
+  S.poly([[2, 18], [14, 16], [15, 52], [4, 56], [1, 40]], P.cop); S.poly([[4, 20], [12, 19], [12, 50], [5, 53]], P.copL); S.rect(5, 22, 6, 1, P.copD);
+  S.disc(8, 34, 3, P.brassD); S.disc(8, 34, 2, P.brass); S.px(7, 33, P.brassL);
+  for (const y of [22, 46]) S.px(8, y, P.copD);
+  S.outline(P.ink); return S;
+}
+function sentinelle() {
+  const S = mk(44, 50, 2);
+  S.ell(22, 47, 14, 3, '#0a0d12');
+  // pattes
+  for (const [x0, x1] of [[16, 8], [22, 22], [28, 36]]) { S.line(x0, 28, x1, 44, P.d4); S.line(x0 + 1, 28, x1 + 1, 44, P.d3); S.rect(x1 - 2, 44, 5, 2, P.d2); }
+  // corps
+  S.disc(22, 22, 11, P.d4); S.disc(22, 22, 9, P.d3); S.rect(14, 16, 16, 1, P.d5);
+  S.disc(22, 22, 8, P.brass); S.disc(22, 22, 7, P.brassD); S.disc(22, 22, 5, P.ink); S.disc(22, 22, 4, P.red); S.disc(22, 22, 2, P.ember); S.px(21, 21, P.white);
+  // antenne et cheminée
+  S.line(22, 12, 22, 4, P.d5); S.disc(22, 3, 1, P.red); S.rect(28, 8, 4, 7, P.d4); S.disc(30, 6, 2, P.steam); S.disc(32, 3, 2, P.white);
+  // bras canon
+  S.rect(30, 21, 10, 3, P.d5); S.rect(36, 20, 5, 5, P.brass); S.rect(38, 21, 5, 3, P.d2);
+  S.outline(P.ink); return S;
+}
+function ouvrier() {
+  const S = mk(40, 56, 2);
+  S.ell(20, 53, 12, 3, '#0a0d12');
+  // jambes
+  S.rect(13, 38, 6, 14, P.d2); S.rect(21, 38, 6, 14, P.d3); S.rect(11, 50, 9, 3, P.brownD); S.rect(21, 50, 9, 3, P.brownD);
+  // dos courbé / torse
+  S.poly([[10, 20], [26, 17], [30, 28], [28, 42], [11, 42], [8, 30]], P.brown); S.poly([[10, 22], [22, 19], [22, 30], [10, 34]], P.brownD);
+  S.rect(12, 30, 14, 2, P.d2);
+  // veines toxiques
+  for (const [x, y] of [[14, 24], [16, 26], [18, 28], [22, 34], [20, 36], [17, 38]]) S.px(x, y, P.greenL);
+  S.px(24, 26, P.green); S.px(25, 28, P.green);
+  // tête craquelée
+  S.ell(18, 12, 6, 7, P.d3); S.rect(13, 12, 11, 4, P.d1); S.px(15, 13, P.greenL); S.px(16, 13, P.greenL); S.px(20, 13, P.greenL); S.px(21, 13, P.greenL);
+  S.line(18, 5, 20, 10, P.ink); S.line(20, 10, 18, 12, P.ink); S.px(19, 20, P.green); S.px(19, 21, P.greenL);
+  // bras longs et clé à molette
+  S.poly([[26, 20], [30, 22], [33, 40], [30, 42]], P.brown); S.rect(30, 38, 3, 4, P.skinD); S.rect(32, 36, 3, 16, P.d5); S.rect(30, 48, 7, 4, P.d4); S.rect(33, 48, 1, 2, P.ink);
+  S.poly([[8, 22], [11, 22], [9, 42], [6, 40]], P.brownD); S.rect(5, 41, 4, 3, P.skinD);
+  S.outline(P.ink); return S;
+}
+{
+  const host = document.getElementById('rowFoes');
+  show(host, garde(), 6, '<b>Garde-vapeur</b><br>Lent et solide. Se protège derrière son bouclier de cuivre et frappe en zone : on voit le coup arriver au sol. Il faut le contourner.');
+  show(host, sentinelle(), 6, '<b>Sentinelle</b><br>Automate sur trois pattes. Tire à distance en rafales. L\'œil rouge s\'allume avant le tir : c\'est le signal pour esquiver.');
+  show(host, ouvrier(), 6, '<b>Ouvrier corrompu</b><br>Rapide et fragile, arrive en groupe. Les veines vertes indiquent la corruption. Il fait peur par le nombre.');
+}
+
+// =====================================================================
+//  SALLE (vue en trois quarts, 640 x 360)
+// =====================================================================
+function room() {
+  const W = 640, H = 360, S = mk(W, H);
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  // fond : vide de la tour
+  for (let y = 0; y < H; y++) { const t = y / H; S.rect(0, y, W, 1, t < .5 ? P.d1 : P.ink); }
+  S.dith(0, 120, W, 160, P.d2, 4);
+  for (let i = 0; i < 22; i++) { const x = rnd() * W, h = 40 + rnd() * 120, w = 10 + rnd() * 24; S.rect(x, 200 - h, w, h + 160, i % 2 ? P.d2 : '#18222c'); if (rnd() < .6) for (let k = 0; k < 3; k++) S.px(x + 2 + rnd() * (w - 4), 200 - h + 6 + rnd() * h * .8, P.ember); }
+  const O = { x: 320, y: 112 }, tw = 22, th = 11, n = 10, TH = 18;
+  const p = (i, j) => [O.x + (i - j) * tw, O.y + (i + j) * th];
+  const lerp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+  const N = p(0, 0), E = p(n, 0), Wc = p(0, n), Sc = p(n, n);
+  // murs du fond
+  const wallH = 96;
+  const wallL = [N, Wc, [Wc[0], Wc[1] - wallH], [N[0], N[1] - wallH]], wallR = [N, E, [E[0], E[1] - wallH], [N[0], N[1] - wallH]];
+  S.poly(wallL.map(q => [q[0], q[1]]), P.d2); S.poly(wallR.map(q => [q[0], q[1]]), '#1a2630');
+  const wpt = (A, B, t, h) => { const q = lerp(A, B, t); return [q[0], q[1] - h]; };
+  // panneaux, tuyaux, fenêtres
+  for (const [A, B, c1, c2] of [[Wc, N, P.d3, P.d2], [N, E, P.d3, '#1a2630']]) {
+    for (const h of [8, 40, 84]) for (let t = 0; t < 1; t += .02) { const q = wpt(A, B, t, h); S.px(q[0], q[1], h === 40 ? P.copD : P.d3); S.px(q[0], q[1] + 1, h === 40 ? P.cop : P.d4); }
+    for (const t of [.1, .35, .6, .85]) { const a = wpt(A, B, t, 0), b = wpt(A, B, t, wallH); S.line(a[0], a[1], b[0], b[1], P.d1); }
+  }
+  // fenêtres lumineuses sur le mur gauche
+  for (const t of [.18, .38, .58, .78]) { const q = [wpt(Wc, N, t, 52), wpt(Wc, N, t + .09, 52), wpt(Wc, N, t + .09, 76), wpt(Wc, N, t, 76)]; S.poly(q, P.ember); S.poly([q[0], q[1], [q[1][0], q[1][1] + 4], [q[0][0], q[0][1] + 4]], P.yellow); }
+  // porte de sortie (mur droit)
+  { const t0 = .42, t1 = .62, q = [wpt(N, E, t0, 0), wpt(N, E, t1, 0), wpt(N, E, t1, 64), wpt(N, E, t0, 64)]; S.poly(q, P.ink); const q2 = [wpt(N, E, t0 + .02, 2), wpt(N, E, t1 - .02, 2), wpt(N, E, t1 - .02, 60), wpt(N, E, t0 + .02, 60)]; S.poly(q2, P.d3);
+    const c = wpt(N, E, .52, 32); S.disc(c[0], c[1], 8, P.brassD); S.disc(c[0], c[1], 6, P.brass); S.disc(c[0], c[1], 3, P.red); S.px(c[0], c[1], P.ember); for (let a = 0; a < 8; a++) S.px(c[0] + Math.cos(a * .785) * 9, c[1] + Math.sin(a * .785) * 9, P.brassL); }
+  // dalle du sol
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    const a = p(i, j), b = p(i + 1, j), c = p(i + 1, j + 1), d = p(i, j + 1); const alt = (i + j) & 1;
+    S.poly([a, b, c, d], alt ? P.d3 : '#29404e');
+    S.line(a[0], a[1], b[0], b[1], P.d2); S.line(a[0], a[1], d[0], d[1], P.d2);
+    if ((i * 7 + j * 3) % 11 === 0) for (let k = -2; k <= 2; k++) S.line((a[0] + c[0]) / 2 - 8 + k * 2, (a[1] + c[1]) / 2 - 2 + k, (a[0] + c[0]) / 2 + 4 + k * 2, (a[1] + c[1]) / 2 + 4 + k, P.d2);
+    if (rnd() < .25) S.px((a[0] + c[0]) / 2 + rnd() * 8 - 4, (a[1] + c[1]) / 2 + rnd() * 4 - 2, P.d4);
+  }
+  // tranche de la dalle
+  S.poly([Wc, Sc, [Sc[0], Sc[1] + TH], [Wc[0], Wc[1] + TH]], P.d1); S.poly([Sc, E, [E[0], E[1] + TH], [Sc[0], Sc[1] + TH]], P.ink);
+  for (let t = .04; t < 1; t += .08) { const a = lerp(Wc, Sc, t); S.px(a[0], a[1] + 4, P.brass); const b = lerp(Sc, E, t); S.px(b[0], b[1] + 4, P.brassD); }
+  S.line(Wc[0], Wc[1], Sc[0], Sc[1], P.d4); S.line(Sc[0], Sc[1], E[0], E[1], P.d3);
+  // lueur ambre sous la dalle
+  for (let x = Wc[0]; x < E[0]; x++) { const y = x < Sc[0] ? Wc[1] + (x - Wc[0]) * (Sc[1] - Wc[1]) / (Sc[0] - Wc[0]) : Sc[1] + (x - Sc[0]) * (E[1] - Sc[1]) / (E[0] - Sc[0]); S.dith(x, y + TH + 1, 1, 6, P.ember, 6); S.dith(x, y + TH + 7, 1, 8, P.ember, 3); }
+  // chaudières
+  const boiler = (x, y) => { S.rect(x - 14, y - 40, 28, 40, P.d3); S.rect(x - 14, y - 40, 6, 40, P.d4); S.rect(x + 8, y - 40, 6, 40, P.d2); S.ell(x, y - 40, 14, 5, P.d4); S.ell(x, y, 14, 5, P.d2); S.rect(x - 12, y - 28, 24, 4, P.brass); S.rect(x - 6, y - 14, 12, 3, P.ember); S.dith(x - 18, y - 18, 36, 12, P.ember, 4); S.rect(x - 14, y - 40, 28, 1, P.d5); };
+  boiler(p(1.2, 8.2)[0], p(1.2, 8.2)[1] + 6); boiler(p(8.6, 1.2)[0], p(8.6, 1.2)[1] + 4);
+  // jets de vapeur
+  const puff = (x, y, r) => { S.disc(x, y, r, P.steam); S.disc(x + r * .6, y - r * .5, r * .7, P.white); S.dith(x - r - 3, y - r - 3, r * 2 + 6, r * 2 + 6, P.steam, 5); };
+  for (const [i, j] of [[3, 3], [7, 6]]) { const q = p(i, j); S.rect(q[0] - 5, q[1] + 6, 10, 3, P.ink); puff(q[0], q[1] - 6, 4); puff(q[0] + 3, q[1] - 15, 6); puff(q[0] - 2, q[1] - 26, 5); }
+  // sprites
+  const blit = (spr, q) => { S.x.drawImage(spr.c, Math.round(q[0] - spr.c.width / 2), Math.round(q[1] - spr.c.height + 8)); };
+  const gd = garde(), se = sentinelle(), ou = ouvrier(), qu = quill('fire');
+  // zones et effets
+  const telE = q => { for (let y = -14; y <= 14; y++) for (let x = -34; x <= 34; x++) { const d = x * x / 1156 + y * y / 196; if (d <= 1 && d > .72) S.px(q[0] + x, q[1] + y, P.red); else if (d <= .72 && BAYER[((q[1] + y) & 3) * 4 + ((q[0] + x) & 3)] < 4) S.px(q[0] + x, q[1] + y, P.redD); } };
+  const gp = p(6.6, 3.2), sp = p(8.2, 7.6), qp = p(3.2, 5.4), o1 = p(5.4, 1.8), o2 = p(6.4, 1.2);
+  const bubble = q => { for (let y = -26; y <= 26; y++) for (let x = -58; x <= 58; x++) { const d = x * x / 3364 + y * y / 676; if (d <= 1 && d > .9) S.px(q[0] + x, q[1] + y, P.cyanL); else if (d <= .9 && BAYER[((q[1] + y) & 3) * 4 + ((q[0] + x) & 3)] < 3) S.px(q[0] + x, q[1] + y, P.cyan); } };
+  bubble([gp[0], gp[1] + 2]); telE([gp[0] - 6, gp[1] + 4]);
+  for (const [spr, q] of [[ou, o2], [ou, o1], [gd, gp], [qu, qp], [se, sp]].sort((a, b) => a[1][1] - b[1][1])) blit(spr, q);
+  // tir de Quill (balles) vers le garde
+  const gunX = qp[0] + 22, gunY = qp[1] - 36;
+  for (let t = .1; t < 1; t += .13) { const x = gunX + (gp[0] - 14 - gunX) * t, y = gunY + (gp[1] - 22 - gunY) * t; S.rect(x, y, 3, 2, P.yellow); S.px(x - 3, y, P.ember); S.px(x - 5, y, P.copD); }
+  // tirs de la sentinelle vers Quill (orbes)
+  for (let t = .15; t < 1; t += .22) { const x = sp[0] - 12 + (qp[0] - sp[0] + 4) * t, y = sp[1] - 26 + (qp[1] - 28 - sp[1] + 26) * t; S.disc(x, y, 2, P.red); S.px(x, y, P.yellow); }
+  // brouillard dithered et vignette
+  S.dith(0, 300, W, 60, P.ink, 6); S.dith(0, 330, W, 30, P.ink, 10);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const dx = (x - W / 2) / (W / 2), dy = (y - H / 2) / (H / 2), d = dx * dx + dy * dy; if (d > .8 && BAYER[(y & 3) * 4 + (x & 3)] < (d - .8) * 22) S.px(x, y, P.ink); }
+  return S;
+}
+{ const r = room(), c = document.getElementById('room'); c.width = r.c.width; c.height = r.c.height; c.getContext('2d').drawImage(r.c, 0, 0); c.style.width = '100%'; c.style.maxWidth = '1280px'; }
+
+// =====================================================================
+//  INTERFACE
+// =====================================================================
+function hud() {
+  const S = mk(300, 70, 0);
+  S.rect(0, 0, 300, 70, '#0d141c');
+  // jauge de coque
+  S.disc(34, 36, 27, P.brassD); S.disc(34, 36, 25, P.brass); S.disc(34, 36, 22, P.d1); S.disc(34, 36, 21, P.d2);
+  for (let a = 0; a < 11; a++) { const an = Math.PI + .35 + a * (Math.PI - .7) / 10; S.line(34 + Math.cos(an) * 15, 36 + Math.sin(an) * 15, 34 + Math.cos(an) * 20, 36 + Math.sin(an) * 20, a > 8 ? P.red : P.steam); }
+  S.line(34, 36, 34 + Math.cos(-.5) * 17, 36 + Math.sin(-.5) * 17, P.ember); S.disc(34, 36, 2, P.brassL); S.rect(26, 50, 16, 3, P.ink);
+  // barillet
+  S.disc(100, 36, 25, P.d4); S.disc(100, 36, 23, P.d2);
+  for (let i = 0; i < 6; i++) { const an = i / 6 * 6.283 - 1.57, x = 100 + Math.cos(an) * 14, y = 36 + Math.sin(an) * 14; S.disc(x, y, 5, P.ink); if (i < 4) { S.disc(x, y, 4, P.brass); S.disc(x, y, 2, P.brassL); } }
+  S.disc(100, 36, 3, P.d5);
+  // barre de rechargement
+  S.rect(136, 28, 60, 10, P.d1); S.rect(136, 28, 60, 1, P.d3); S.rect(160, 29, 14, 8, P.green); S.rect(160, 29, 14, 2, P.greenL); S.rect(150, 26, 2, 14, P.cyanL);
+  // compétences
+  const icon = (x, kind) => { S.rect(x, 20, 34, 34, P.d3); S.rect(x + 2, 22, 30, 30, P.d1);
+    if (kind === 'cadran') { S.disc(x + 17, 37, 11, P.cyan); S.disc(x + 17, 37, 9, P.d1); S.line(x + 17, 37, x + 17, 30, P.cyanL); S.line(x + 17, 37, x + 22, 40, P.cyanL); for (let a = 0; a < 12; a++) S.px(x + 17 + Math.cos(a / 12 * 6.283) * 8, 37 + Math.sin(a / 12 * 6.283) * 8, P.steam); }
+    else { for (let k = 0; k < 3; k++) { S.line(x + 8 + k * 6, 30, x + 14 + k * 6, 37, P.steam); S.line(x + 14 + k * 6, 37, x + 8 + k * 6, 44, P.steam); S.line(x + 9 + k * 6, 30, x + 15 + k * 6, 37, P.brassL); S.line(x + 15 + k * 6, 37, x + 9 + k * 6, 44, P.brassL); } }
+  };
+  icon(214, 'cadran'); icon(254, 'dash'); S.rect(216, 24, 30, 14, '#0d141c'); S.dith(216, 24, 30, 14, P.ink, 8);
+  return S;
+}
+{
+  const host = document.getElementById('rowHud'), h = hud();
+  show(host, h, 4, 'De gauche à droite : manomètre de coque (l\'aiguille baisse quand Quill est touché), barillet de six balles, barre de rechargement (le trait cyan doit s\'arrêter dans la zone verte), compétences : Cadran (en recharge) et pas de côté.');
+  const n = document.createElement('div'); n.className = 'notes'; n.innerHTML = `<b style="color:var(--brass);font-family:var(--serif);letter-spacing:.1em">PRINCIPES</b><ul>
+    <li><b>Tout dans le décor :</b> manomètre, barillet, cadran. Pas de barres de vie génériques.</li>
+    <li><b>Rechargement actif :</b> arrêter le curseur dans la zone verte donne des balles perforantes (le « rythme » de Quill).</li>
+    <li><b>Lisible en plein combat :</b> peu d'éléments, des formes fortes, des couleurs qui ont un sens.</li></ul>`; host.appendChild(n);
+}
+
+// palette
+{ const sw = document.getElementById('sw'); Object.entries(P).forEach(([k, v]) => { const i = document.createElement('i'); i.style.background = v; i.title = k + ' ' + v; sw.appendChild(i); }); }
+})();
+</script>
+</body>
+</html>
