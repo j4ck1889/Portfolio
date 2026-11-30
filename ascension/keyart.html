@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nox Industria : Ascension — key art pixel art</title>
+<style>
+  :root { --bg: #0b0f18; --text: #e8e0d0; --dim: #8fa0a8; --brass: #d9a441; --serif: Georgia, "Times New Roman", serif; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.55 "Courier New", monospace; }
+  main { max-width: 1700px; margin: 0 auto; padding: 24px 16px 70px; }
+  canvas { image-rendering: pixelated; image-rendering: crisp-edges; display: block; max-width: 100%; height: auto; }
+  #key { width: 100%; border: 2px solid #26324a; }
+  h2 { font-family: var(--serif); letter-spacing: .2em; text-transform: uppercase; font-size: 14px; color: var(--brass); margin: 40px 0 12px; border-bottom: 1px solid #26324a; padding-bottom: 6px; }
+  .row { display: flex; gap: 18px; flex-wrap: wrap; align-items: flex-end; }
+  .card { background: #111827; border: 1px solid #26324a; padding: 10px; }
+  .card figcaption { color: var(--dim); font-size: 12px; margin-top: 6px; }
+  figure { margin: 0; }
+  .cap { color: var(--dim); max-width: 90ch; }
+  .cap b { color: var(--text); }
+</style>
+</head>
+<body>
+<main>
+  <canvas id="key"></canvas>
+  <h2>Éléments, à l'échelle</h2>
+  <div class="row" id="sheet"></div>
+  <h2>Ce qui change par rapport à l'image de référence</h2>
+  <p class="cap" id="notes"></p>
+</main>
+<script>
+'use strict';
+(() => {
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const C = {
+  ink: '#0b0e18', sky: ['#121a2c', '#1b253d', '#26334f', '#33436286'.slice(0, 7), '#42547a', '#566a90'],
+  cl0: '#18203a', cl1: '#232e4c', cl2: '#334266', cl3: '#46587f',
+  st0: '#0e1324', st1: '#151b30', st2: '#222b46', st3: '#36425f',
+  w0: '#ff8a1e', w1: '#ffb034', w2: '#ffe08a',
+  wd0: '#1a120d', wd1: '#2a1c13', wd2: '#3e2a1a', wd3: '#583c24', wd4: '#7a5632',
+  cape0: '#35241a', cape1: '#5c3f26', cape2: '#7e5933', cape3: '#a0763f', hair0: '#4a2e1a', hair1: '#6e4626', hair2: '#8c5c32',
+  sk0: '#b87d58', sk1: '#d39d74', sk2: '#e8b88e', or0: '#c4681a', or1: '#f0922a', or2: '#ffc060',
+  br0: '#7a5a30', br1: '#b98a4c', br2: '#e6bf7a', gun: '#d9d6c8', gun2: '#9a9a96',
+  red0: '#6e231c', red1: '#a8372b', red2: '#d4503a', pn: '#0e1422', pn2: '#151c2e', white: '#f2efe6', grey: '#c4c8d4', grey2: '#7e8498'
+};
+C.sky = ['#111a2c', '#1a253d', '#25324e', '#31416a', '#415476', '#556b92'];
+
+function mk(w, h) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d', { willReadFrequently: true }); x.imageSmoothingEnabled = false;
+  const o = { c, x, w, h };
+  o.px = (X, Y, col) => { x.fillStyle = col; x.fillRect(Math.round(X), Math.round(Y), 1, 1); };
+  o.rect = (X, Y, W, H, col) => { x.fillStyle = col; x.fillRect(Math.round(X), Math.round(Y), Math.round(W), Math.round(H)); };
+  o.line = (x0, y0, x1, y1, col) => { x0 = Math.round(x0); y0 = Math.round(y0); x1 = Math.round(x1); y1 = Math.round(y1); const dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1; let e = dx + dy; for (;;) { o.px(x0, y0, col); if (x0 === x1 && y0 === y1) break; const e2 = 2 * e; if (e2 >= dy) { e += dy; x0 += sx; } if (e2 <= dx) { e += dx; y0 += sy; } } };
+  o.disc = (cx, cy, r, col) => { for (let y = -r; y <= r; y++) for (let X = -r; X <= r; X++) if (X * X + y * y <= r * r + r * .6) o.px(cx + X, cy + y, col); };
+  o.ell = (cx, cy, rx, ry, col) => { for (let y = -ry; y <= ry; y++) for (let X = -rx; X <= rx; X++) if (X * X / (rx * rx) + y * y / (ry * ry) <= 1.05) o.px(cx + X, cy + y, col); };
+  o.poly = (pts, col) => { let a = 1e9, b = -1e9; pts.forEach(p => { a = Math.min(a, p[1]); b = Math.max(b, p[1]); }); for (let y = Math.floor(a); y <= Math.ceil(b); y++) { const xs = []; for (let i = 0; i < pts.length; i++) { const p = pts[i], q = pts[(i + 1) % pts.length]; const yy = y + .5; if ((p[1] <= yy && q[1] > yy) || (q[1] <= yy && p[1] > yy)) xs.push(p[0] + (yy - p[1]) / (q[1] - p[1]) * (q[0] - p[0])); } xs.sort((m, n) => m - n); for (let i = 0; i + 1 < xs.length; i += 2) for (let X = Math.round(xs[i]); X < Math.round(xs[i + 1]); X++) o.px(X, y, col); } };
+  o.dith = (X0, Y0, W, H, col, lv) => { for (let y = 0; y < H; y++) for (let X = 0; X < W; X++) if (BAYER[((Y0 + y) & 3) * 4 + ((X0 + X) & 3)] < lv) o.px(X0 + X, Y0 + y, col); };
+  o.outline = col => { const W = c.width, H = c.height, id = x.getImageData(0, 0, W, H), d = id.data, out = new Uint8ClampedArray(d), [r, g, b] = rgb(col); for (let y = 0; y < H; y++) for (let X = 0; X < W; X++) { const i = (y * W + X) * 4 + 3; if (d[i] > 0) continue; const n = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => { const xx = X + dx, yy = y + dy; return xx >= 0 && yy >= 0 && xx < W && yy < H && d[(yy * W + xx) * 4 + 3] > 0; }); if (n) { out[i - 3] = r; out[i - 2] = g; out[i - 1] = b; out[i] = 255; } } x.putImageData(new ImageData(out, W, H), 0, 0); };
+  return o;
+}
+let seed = 12345; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+
+// texte "pixelisé" : rendu normal puis seuil binaire
+function textMask(str, px, o = {}) {
+  const fam = o.family || 'Georgia, "Times New Roman", serif', wt = o.weight || 'bold', sp = o.spacing || 0, sizes = o.sizes;
+  const t = document.createElement('canvas'), g = t.getContext('2d', { willReadFrequently: true });
+  const chars = [...str]; const fz = i => sizes ? sizes[i] : px;
+  let w = 0; const ws = chars.map((ch, i) => { g.font = `${wt} ${fz(i)}px ${fam}`; const m = g.measureText(ch).width; w += m + sp; return m; });
+  t.width = Math.ceil(w) + 6; t.height = Math.ceil(px * 1.5) + 6; const base = Math.round(px * 1.12) + 2;
+  let cx = 3; chars.forEach((ch, i) => { g.font = `${wt} ${fz(i)}px ${fam}`; g.fillStyle = '#000'; g.fillText(ch, cx, base); cx += ws[i] + sp; });
+  return { w: t.width, h: t.height, d: g.getImageData(0, 0, t.width, t.height).data };
+}
+function text(S, str, x, y, px, col, o = {}) {
+  const m = textMask(str, px, o), th = o.th || 115; if (o.align === 'center') x -= Math.round(m.w / 2); else if (o.align === 'right') x -= m.w;
+  const on = (X, Y) => X >= 0 && Y >= 0 && X < m.w && Y < m.h && m.d[(Y * m.w + X) * 4 + 3] > th;
+  if (o.outline) for (let Y = 0; Y < m.h; Y++) for (let X = 0; X < m.w; X++) if (!on(X, Y) && [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]].some(([a, b]) => on(X + a, Y + b))) S.px(x + X, y + Y, o.outline);
+  if (o.drop) for (let Y = 0; Y < m.h; Y++) for (let X = 0; X < m.w; X++) if (on(X, Y)) S.px(x + X + 1, y + Y + 2, o.drop);
+  for (let Y = 0; Y < m.h; Y++) for (let X = 0; X < m.w; X++) if (on(X, Y)) S.px(x + X, y + Y, o.shade && Y > m.h * (o.shadeAt || .55) ? o.shade : col);
+  return m.w;
+}
+
+// ---------------------------------------------------------------------
+//  Icônes (réutilisées dans l'image et dans la planche d'éléments)
+// ---------------------------------------------------------------------
+const icons = {
+  swords: () => { const S = mk(16, 16); for (const [a, b, c, d] of [[2, 2, 12, 12], [12, 2, 2, 12]]) { S.line(a, b, c, d, C.grey); S.line(a + 1, b, c + 1, d, C.white); } S.rect(1, 9, 5, 1, C.br1); S.rect(10, 9, 5, 1, C.br1); S.rect(1, 13, 3, 2, C.br1); S.rect(12, 13, 3, 2, C.br1); S.outline(C.ink); return S; },
+  gear: (col = C.or1, dk = C.or0, r = 6) => { const s = r * 2 + 6, S = mk(s, s), cx = s / 2 | 0; for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283; S.disc(cx + Math.cos(a) * (r + 1), cx + Math.sin(a) * (r + 1), 1, col); } S.disc(cx, cx, r, col); S.disc(cx, cx, r - 2, dk); S.disc(cx, cx, r - 3, C.pn); S.rect(cx - 2, cx, 5, 1, col); S.rect(cx, cx - 2, 1, 5, col); return S; },
+  bars: () => { const S = mk(16, 16); S.rect(2, 9, 3, 6, C.or1); S.rect(7, 5, 3, 10, C.or1); S.rect(12, 1, 3, 14, C.or2); S.rect(2, 9, 3, 1, C.or2); S.rect(7, 5, 3, 1, C.or2); return S; },
+  inf: () => { const S = mk(20, 12); for (const cx of [6, 14]) { S.ell(cx, 6, 5, 4, C.or1); S.ell(cx, 6, 3, 2, C.pn); } S.rect(6, 5, 8, 2, C.or1); S.rect(7, 5, 6, 2, C.pn); S.line(8, 5, 12, 7, C.or1); S.line(12, 5, 8, 7, C.or1); return S; },
+  bullets: () => { const S = mk(24, 22); for (let i = 0; i < 3; i++) { const x = 3 + i * 7; S.rect(x, 8, 5, 10, C.grey); S.poly([[x, 8], [x + 5, 8], [x + 2, 3]], C.white); S.rect(x, 16, 5, 4, C.br1); S.rect(x, 8, 1, 10, C.white); S.rect(x + 4, 8, 1, 12, C.grey2); } S.rect(1, 20, 22, 1, C.grey2); return S; },
+  flask: () => { const S = mk(22, 26); S.rect(8, 2, 6, 3, C.br1); S.rect(9, 5, 4, 5, C.grey); S.poly([[9, 10], [13, 10], [19, 22], [3, 22]], C.grey2); S.poly([[10, 11], [12, 11], [17, 21], [5, 21]], '#2a2f42'); S.poly([[7, 16], [15, 16], [17, 21], [5, 21]], C.red2); S.rect(6, 17, 10, 1, '#f08060'); S.rect(5, 22, 12, 1, C.grey); S.px(10, 12, C.white); return S; },
+  skull: () => { const S = mk(16, 16); S.ell(8, 7, 6, 6, C.pn); S.rect(5, 11, 7, 4, C.pn); S.disc(5, 7, 2, C.or1); S.disc(11, 7, 2, C.or1); S.rect(7, 10, 2, 2, C.or1); for (const x of [6, 8, 10]) S.rect(x, 13, 1, 2, C.or1); return S; },
+  basket: () => { const S = mk(16, 14); S.poly([[1, 4], [15, 4], [13, 12], [3, 12]], C.or1); S.poly([[3, 6], [13, 6], [12, 11], [4, 11]], C.pn); for (const x of [5, 8, 11]) S.rect(x, 6, 1, 5, C.or1); S.rect(5, 1, 6, 1, C.or1); S.rect(4, 2, 1, 2, C.or1); S.rect(11, 2, 1, 2, C.or1); return S; },
+  quest: () => { const S = mk(14, 14); text(S, '?', 7, 0, 13, C.white, { family: 'Arial, sans-serif', align: 'center' }); return S; }
+};
+
+// ---------------------------------------------------------------------
+//  Héros (vu de trois quarts arrière), araignée et golem
+// ---------------------------------------------------------------------
+function hero() {
+  const S = mk(98, 108);
+  // cape : grande masse brune flottant vers la gauche
+  S.poly([[52, 32], [38, 36], [24, 46], [10, 62], [2, 74], [12, 72], [8, 84], [20, 82], [26, 92], [34, 86], [44, 94], [54, 88], [64, 74], [68, 54], [64, 34]], C.cape1);
+  S.poly([[52, 32], [38, 36], [24, 46], [10, 62], [2, 74], [14, 66], [30, 52], [46, 42], [58, 40]], C.cape2);
+  S.poly([[38, 36], [24, 46], [14, 60], [24, 54], [40, 44]], C.cape3);
+  S.poly([[40, 52], [34, 74], [26, 90], [34, 86], [44, 94], [48, 78], [50, 56]], C.cape0);
+  S.line(46, 40, 28, 82, C.cape0); S.line(56, 42, 44, 86, C.cape0); S.line(34, 44, 12, 74, C.cape0);
+  for (const [x, y] of [[4, 76], [10, 80], [16, 84], [22, 90], [30, 88], [36, 92]]) { S.px(x, y, C.cape0); S.px(x + 1, y - 1, C.cape2); }
+  // dos de l'armure sous la cape + épaule droite
+  S.poly([[60, 34], [72, 34], [76, 52], [72, 70], [62, 70]], '#3a2e22');
+  S.poly([[58, 30], [70, 30], [76, 36], [74, 44], [62, 42]], C.cape2); S.line(60, 31, 74, 35, C.cape3);
+  // jambes et bottes
+  S.poly([[44, 70], [58, 70], [58, 102], [42, 102]], '#4a3b2c'); S.poly([[58, 70], [72, 70], [76, 102], [60, 102]], '#5a493a');
+  S.rect(42, 80, 17, 4, '#2c2218'); S.rect(60, 80, 15, 4, '#2c2218');
+  S.rect(38, 98, 22, 8, '#241a12'); S.rect(58, 98, 22, 8, '#2c2016'); S.rect(38, 98, 22, 2, '#3a2c20'); S.rect(58, 98, 22, 2, '#4a382a');
+  // ceinture
+  S.rect(46, 64, 28, 5, '#5a3a20'); S.rect(46, 64, 28, 1, '#7a5230'); S.rect(66, 66, 8, 9, '#6a4426'); S.px(70, 69, C.br2);
+  // bras droit + gauntlet + pistolet
+  S.poly([[68, 36], [76, 38], [82, 60], [74, 64]], '#4a3622'); S.poly([[70, 38], [76, 40], [80, 54], [74, 52]], '#5e4430');
+  S.rect(74, 58, 10, 9, '#6e6e74'); S.rect(74, 58, 10, 2, '#9a9aa4'); S.rect(76, 64, 8, 5, '#c98f66');
+  S.poly([[78, 62], [84, 62], [94, 94], [89, 96]], C.gun); S.poly([[80, 64], [84, 64], [92, 92], [90, 93]], C.gun2); S.rect(79, 60, 5, 7, '#3a3030'); S.rect(80, 70, 3, 3, C.br1);
+  // col haut + tête (de trois quarts arrière)
+  S.poly([[46, 26], [56, 22], [68, 24], [72, 32], [62, 36], [48, 34]], C.cape2); S.poly([[48, 28], [58, 24], [68, 26], [60, 30]], C.cape3);
+  S.rect(58, 20, 9, 10, C.sk0);
+  S.ell(62, 15, 8, 9, C.sk1); S.rect(67, 11, 3, 8, C.sk2); S.px(70, 14, C.sk2); S.px(71, 15, C.sk1); S.px(70, 19, C.sk0);
+  S.ell(59, 13, 9, 9, C.hair1); S.poly([[51, 18], [49, 8], [54, 3], [57, 8], [60, 0], [63, 6], [67, 2], [68, 9], [66, 15], [60, 12], [54, 17]], C.hair1);
+  S.poly([[51, 18], [49, 8], [54, 3], [56, 10], [54, 18]], C.hair0); S.poly([[57, 7], [60, 0], [63, 6], [61, 9]], C.hair2); S.poly([[64, 5], [67, 2], [68, 9], [65, 8]], C.hair2);
+  S.rect(64, 15, 3, 5, C.sk0); S.px(65, 17, C.sk1); S.px(69, 13, C.ink); S.px(70, 13, C.ink);
+  // emblème : engrenage dans le dos
+  for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283; S.disc(34 + Math.cos(a) * 8, 54 + Math.sin(a) * 8, 1, C.or1); }
+  S.disc(34, 54, 7, C.or1); S.disc(34, 54, 5, C.or0); S.disc(34, 54, 4, C.cape0); S.rect(32, 54, 5, 1, C.or1); S.rect(34, 52, 1, 5, C.or1);
+  S.outline(C.ink); return S;
+}
+function spider() {
+  const S = mk(52, 40);
+  const leg = (x0, y0, x1, y1, x2, y2) => { for (const dx of [0, 1]) { S.line(x0 + dx, y0, x1 + dx, y1, C.or0); S.line(x1 + dx, y1, x2 + dx, y2, C.or0); } S.px(x1, y1 - 1, C.or1); S.rect(x2 - 1, y2, 4, 2, C.cape0); };
+  for (const sgn of [-1, 1]) for (const [dx, a, b] of [[0, 14, 30], [4, 9, 34], [-4, 18, 28]]) leg(26 + sgn * (6 + dx), 20, 26 + sgn * (14 + dx + a / 3), 12 + dx / 2, 26 + sgn * (18 + a), b);
+  S.ell(26, 20, 11, 9, C.cape1); S.ell(26, 18, 10, 7, C.or0); S.ell(24, 15, 7, 4, C.or1); S.rect(19, 15, 14, 8, C.cape0); S.rect(20, 16, 12, 6, C.w1); S.rect(22, 17, 8, 4, C.w2);
+  S.line(20, 16, 32, 16, C.cape0); S.rect(14, 22, 24, 2, C.br0);
+  S.outline(C.ink); return S;
+}
+function golem() {
+  const S = mk(64, 70);
+  S.rect(20, 50, 11, 16, C.cape1); S.rect(33, 50, 11, 16, C.cape0); S.rect(17, 62, 16, 6, C.cape0); S.rect(32, 62, 16, 6, C.cape0);
+  S.poly([[18, 22], [46, 22], [50, 36], [46, 52], [18, 52], [14, 36]], C.or0); S.poly([[18, 22], [46, 22], [48, 30], [16, 30]], C.cape3); S.rect(14, 44, 36, 4, C.cape1);
+  S.disc(32, 33, 8, C.cape0); S.disc(32, 33, 7, C.or1); S.disc(32, 33, 5, C.w1); S.disc(32, 33, 2, C.w2); S.rect(30, 26, 1, 14, C.cape0);
+  S.ell(32, 14, 9, 8, C.cape2); S.rect(25, 12, 14, 4, C.cape0); S.rect(26, 13, 12, 2, C.w1);
+  S.ell(10, 24, 7, 6, C.cape3); S.ell(54, 24, 7, 6, C.cape3);
+  S.rect(4, 28, 9, 18, C.cape1); S.rect(51, 28, 9, 18, C.cape1); S.rect(1, 44, 14, 14, C.cape2); S.rect(49, 44, 14, 14, C.cape2); S.rect(1, 44, 14, 2, C.cape3); S.rect(49, 44, 14, 2, C.cape3);
+  for (const [x, y] of [[20, 24], [44, 24], [20, 48], [44, 48]]) S.px(x, y, C.br2);
+  S.outline(C.ink); return S;
+}
+
+function miniHero() { const M = mk(42, 38);
+  M.poly([[10, 10], [18, 8], [22, 14], [23, 28], [14, 32], [4, 36], [1, 32], [6, 27], [7, 18]], C.cape1); M.poly([[10, 10], [18, 8], [18, 14], [8, 22], [3, 33], [1, 32], [6, 24]], C.cape2);
+  M.disc(12, 21, 2, C.or1); M.px(12, 21, C.cape0);
+  M.rect(14, 28, 4, 8, '#4a3b2c'); M.rect(19, 28, 4, 8, '#5a493a'); M.rect(13, 35, 6, 2, '#241a12'); M.rect(19, 35, 6, 2, '#241a12');
+  M.ell(18, 6, 4, 4, C.sk1); M.poly([[13, 6], [14, 1], [18, 0], [21, 2], [22, 5], [19, 4], [16, 6]], C.hair1); M.rect(21, 6, 2, 2, C.sk2);
+  M.poly([[20, 12], [24, 12], [29, 16], [27, 19]], '#4a3622'); M.rect(27, 15, 3, 3, C.sk1); M.rect(29, 14, 12, 2, C.gun); M.rect(28, 16, 3, 4, '#3a3030');
+  M.outline(C.ink); return M; }
+
+// ---------------------------------------------------------------------
+//  Composition
+// ---------------------------------------------------------------------
+const W = 418, H = 235, S = mk(W, H);
+const SKY_H = 165;
+// ciel : bandes dégradées avec tramage
+for (let y = 0; y < SKY_H; y++) for (let x = 0; x < W; x++) { const f = y / SKY_H * 5, i = Math.min(4, f | 0), fr = f - i; S.px(x, y, BAYER[(y & 3) * 4 + (x & 3)] < fr * 16 ? C.sky[i + 1] : C.sky[i]); }
+// nuages
+function cloud(cx, cy, rx, ry, dark) {
+  const tones = dark ? [C.cl0, C.cl1] : [C.cl1, C.cl2];
+  for (let k = 0; k < 9; k++) { const x = cx + (rnd() - .5) * rx * 1.6, y = cy + (rnd() - .5) * ry * 1.2, a = rx * (.3 + rnd() * .4), b = ry * (.35 + rnd() * .4); S.ell(x, y, a, b, tones[0]); S.ell(x + 1, y - b * .25, a * .85, b * .6, tones[1]); }
+  S.dith(cx - rx, cy - ry, rx * 2, ry * 2, dark ? C.cl2 : C.cl3, 2);
+}
+for (const [x, y, rx, ry, d] of [[30, 12, 40, 14, 1], [90, 8, 36, 10, 1], [210, 4, 40, 9, 1], [160, 38, 50, 12, 1], [250, 30, 36, 10, 1], [350, 36, 40, 14, 1], [395, 14, 30, 16, 1], [110, 60, 40, 10, 0], [300, 60, 40, 12, 0], [60, 92, 36, 12, 1], [190, 84, 40, 10, 1], [400, 78, 30, 16, 1], [140, 118, 48, 10, 0], [350, 110, 50, 12, 0]]) cloud(x, y, rx, ry, d);
+// lune
+for (let r = 24; r > 16; r--) S.dith(321 - r, 17 - r, r * 2, r * 2, '#33446a', r > 20 ? 2 : 4);
+S.disc(321, 17, 16, '#e9eef6'); S.disc(321, 17, 16, '#e9eef6');
+for (let y = -16; y <= 16; y++) for (let x = -16; x <= 16; x++) if (x * x + y * y <= 256 && (x - y * .6 < -8)) S.px(321 + x, 17 + y, BAYER[((17 + y) & 3) * 4 + ((321 + x) & 3)] < 7 ? '#b4c0d4' : '#cdd7e6');
+for (const [x, y, r] of [[316, 12, 2], [326, 21, 3], [318, 24, 1], [327, 10, 1]]) S.disc(321 + x - 321, y, r, '#a9b6cc');
+// silhouettes lointaines
+function spire(x, base, w, h, col) { S.rect(x, base - h, w, h + 60, col); S.poly([[x - 1, base - h], [x + w / 2, base - h - w * 1.3], [x + w + 1, base - h]], col); }
+for (const [x, b, w, h] of [[60, 130, 10, 50], [75, 130, 8, 70], [100, 140, 12, 60], [118, 140, 9, 90], [150, 140, 14, 55], [170, 140, 10, 74], [196, 150, 12, 48], [26, 150, 12, 40], [12, 140, 8, 62]]) spire(x, b, w, h, C.st0);
+for (const [x, y] of [[64, 96], [80, 82], [121, 62], [174, 80], [105, 100], [200, 110]]) { S.rect(x, y, 2, 3, C.w0); }
+S.dith(0, 120, 230, 40, C.cl1, 5);
+// pont à arches (gauche de la tour)
+S.rect(172, 92, 70, 3, C.st1); S.rect(172, 95, 70, 1, C.w0); for (let k = 0; k < 7; k++) { S.ell(178 + k * 10, 110, 5, 14, C.st0); S.ell(178 + k * 10, 112, 3, 12, C.sky[3]); S.rect(173 + k * 10, 96, 2, 60, C.st1); }
+S.rect(172, 88, 70, 1, C.st3); for (let k = 0; k < 18; k++) S.px(174 + k * 4, 89, C.st3);
+S.rect(196, 84, 14, 8, C.st1); S.disc(203, 83, 4, C.st2); S.rect(202, 70, 3, 14, C.st1);
+// château en flammes
+const tiers = [{ x: 222, w: 118, y: 120, h: 44 }, { x: 232, w: 98, y: 96, h: 26 }, { x: 244, w: 74, y: 70, h: 28 }, { x: 256, w: 50, y: 46, h: 26 }, { x: 267, w: 28, y: 26, h: 22 }];
+S.rect(214, 130, 8, 34, C.st1); S.rect(340, 128, 10, 36, C.st1);
+for (const [x, h] of [[214, 44], [222, 56], [338, 48], [346, 38], [344, 60]]) { S.rect(x, 128 - h, 4, h, C.st1); S.poly([[x - 1, 128 - h], [x + 2, 128 - h - 10], [x + 5, 128 - h]], C.st1); }
+tiers.forEach((t, ti) => {
+  S.rect(t.x, t.y, t.w, t.h, C.st1); S.rect(t.x + t.w - 8, t.y, 8, t.h, C.st0); S.rect(t.x, t.y, t.w, 2, C.st3);
+  for (let x = t.x + 4; x < t.x + t.w - 6; x += 4) { for (let y = t.y + 4; y < t.y + t.h - 3; y += 5) { const p = rnd(); if (p < .9) { S.rect(x - 1, y - 1, 4, 5, C.st0); S.rect(x, y, 2, 3, p < .3 ? C.w2 : p < .66 ? C.w1 : C.w0); } } }
+  for (let x = t.x + 3; x < t.x + t.w - 3; x += 8) { S.poly([[x, t.y], [x + 2, t.y - 6 - (ti === 0 ? 4 : 2)], [x + 4, t.y]], C.st1); }
+  S.dith(t.x, t.y + t.h - 12, t.w, 12, C.w0, 3);
+});
+tiers.forEach((t, ti) => { for (const x of [t.x - 1, t.x + t.w - 3, t.x + (t.w >> 1) - 1]) { const hh = 12 + (4 - ti) * 5 + ((x * 7) % 6); S.rect(x, t.y - hh, 3, hh, C.st1); S.rect(x + 2, t.y - hh, 1, hh, C.st2); S.poly([[x - 1, t.y - hh], [x + 1, t.y - hh - 9], [x + 4, t.y - hh]], C.st1); S.px(x + 1, t.y - hh - 5, C.w1); } });
+for (let k = 0; k < 34; k++) { const fx = 222 + rnd() * 116, fy = 118 + rnd() * 44, fh = 4 + rnd() * 6; S.poly([[fx, fy], [fx + 1.5, fy - fh], [fx + 3, fy]], C.w0); S.poly([[fx + .8, fy], [fx + 1.5, fy - fh * .55], [fx + 2.4, fy]], C.w2); }
+S.poly([[276, 26], [281, -4], [286, 26]], C.st2); S.rect(280, 2, 3, 3, C.w1);
+for (const [x, y, h] of [[240, 70, 20], [310, 72, 20], [252, 96, 14], [320, 98, 12], [236, 118, 12], [330, 120, 10]]) { S.rect(x, y - h, 3, h, C.st1); S.poly([[x - 1, y - h], [x + 1, y - h - 8], [x + 4, y - h]], C.st1); S.px(x + 1, y - h + 4, C.w1); }
+// arcs sous la tour
+for (let k = 0; k < 8; k++) { S.ell(228 + k * 14, 164, 6, 16, C.st0); S.ell(228 + k * 14, 166, 4, 14, '#7a3a14'); }
+S.dith(214, 138, 140, 28, C.w0, 4); S.dith(214, 150, 140, 16, C.w1, 3);
+// lueur chaude et brume devant
+for (let y = 128; y < SKY_H; y++) for (let x = 120; x < W; x++) if (BAYER[(y & 3) * 4 + (x & 3)] < (y - 128) / 37 * 9) S.px(x, y, C.cl2);
+for (const [x, y, rx, ry] of [[250, 152, 50, 10], [330, 150, 36, 9], [130, 150, 40, 9], [190, 158, 40, 8]]) { S.ell(x, y, rx, ry, C.cl2); S.dith(x - rx, y - ry, rx * 2, ry * 2, C.cl3, 5); }
+// échafaudage et poutres à gauche
+S.rect(0, 0, 14, SKY_H, C.wd1); S.rect(0, 0, 4, SKY_H, C.wd0); S.rect(11, 0, 2, SKY_H, C.wd3); S.rect(14, 0, 3, 36, C.wd1);
+S.poly([[0, 22], [14, 6], [14, 14], [0, 30]], C.wd2); S.poly([[0, 40], [16, 14], [16, 20], [0, 48]], C.wd1); S.rect(0, 34, 60, 5, C.wd2); S.rect(0, 34, 60, 1, C.wd3); S.rect(0, 38, 60, 1, C.wd0);
+S.rect(0, 100, 15, 5, C.wd2); S.rect(0, 140, 24, 4, C.wd2); S.rect(4, 100, 2, 60, C.wd3);
+for (const [x, y] of [[8, 20], [8, 60], [8, 105], [30, 36], [50, 36]]) { S.px(x, y, C.br2); S.px(x + 1, y, C.br1); }
+// lanterne
+S.rect(59, 0, 2, 12, C.wd2); S.poly([[52, 16], [68, 16], [64, 11], [56, 11]], C.br1); S.rect(52, 16, 16, 2, C.br2); S.rect(52, 17, 16, 1, C.br0);
+S.rect(53, 18, 14, 18, C.br0); S.rect(54, 19, 12, 16, C.w1); S.rect(56, 20, 8, 14, C.w2); S.rect(59, 19, 2, 16, C.br0); S.rect(53, 26, 14, 1, C.br0);
+S.rect(52, 36, 16, 3, C.br1); S.poly([[53, 39], [67, 39], [63, 44], [57, 44]], C.br0); S.rect(57, 44, 6, 2, C.wd2);
+for (let r = 32; r > 12; r--) S.dith(60 - r, 28 - r, r * 2, r * 2, C.w0, r > 26 ? 1 : r > 20 ? 2 : 3);
+// bannière
+S.rect(22, 34, 31, 3, C.wd3); S.poly([[24, 37], [51, 37], [51, 92], [37, 82], [24, 92]], C.red1); S.poly([[24, 37], [30, 37], [30, 90], [24, 92]], C.red0); S.poly([[44, 37], [51, 37], [51, 92], [44, 87]], C.red2);
+S.rect(24, 37, 27, 1, C.red2); S.rect(23, 40, 1, 52, C.wd0);
+{ const g = icons.gear(C.or0, C.red0, 7); S.x.drawImage(g.c, 37 - 10, 58 - 10); S.px(37, 58, C.or1); }
+// plancher et escalier
+S.rect(0, 152, 218, 14, C.wd1); S.rect(0, 152, 218, 2, C.wd3); for (let x = 0; x < 218; x += 16) S.rect(x, 154, 1, 12, C.wd0);
+S.rect(0, 138, 28, 28, C.wd2); S.rect(0, 138, 28, 2, C.wd4); S.rect(0, 146, 24, 2, C.wd1); S.rect(0, 156, 30, 2, C.wd1);
+// rambarde
+S.poly([[112, 130], [200, 130], [216, 150], [216, 153], [112, 153]], C.wd1);
+S.rect(112, 128, 92, 6, C.wd2); S.rect(112, 128, 92, 2, C.wd4); S.rect(204, 128, 4, 4, C.wd2); S.line(204, 130, 216, 150, C.wd2); S.line(205, 130, 217, 150, C.wd3);
+for (let x = 118; x < 204; x += 7) S.rect(x, 134, 2, 18, C.wd0);
+S.rect(112, 150, 105, 3, C.wd2);
+for (const x of [140, 180]) { S.rect(x, 124, 8, 32, C.wd2); S.rect(x, 124, 8, 3, C.wd4); S.rect(x - 1, 120, 10, 5, C.wd3); S.rect(x - 1, 120, 10, 1, C.wd4); S.rect(x - 1, 140, 10, 3, C.br0); S.rect(x - 1, 140, 10, 1, C.br1); }
+S.rect(104, 110, 8, 52, C.wd1); S.rect(98, 132, 20, 3, C.wd2);
+// héros
+const hr = hero(); S.x.drawImage(hr.c, 28, 56);
+// ---------------- logo ----------------
+// emblème
+{ const o = C.or1, d = C.or0;
+  for (const sg of [-1, 1]) { const cx = 183; const P = pts => pts.map(p => [cx + sg * p[0], p[1]]);
+    S.poly(P([[2, 26], [8, 26], [14, 22], [24, 18], [32, 12], [40, 6], [44, 10], [40, 13], [46, 12], [44, 17], [36, 22], [26, 25], [14, 28], [2, 28]]), o);
+    S.poly(P([[2, 26], [14, 26], [26, 22], [36, 17], [44, 12], [36, 21], [26, 26], [14, 28], [2, 28]]), d);
+    for (let k = 0; k < 5; k++) S.poly(P([[6 + k * 8, 24 - k * 3], [8 + k * 8, 18 - k * 3], [10 + k * 8, 23 - k * 3]]), o); }
+  S.rect(179, 8, 8, 20, C.st1); S.poly([[179, 8], [183, 0], [187, 8]], C.st2); for (const x of [172, 176, 190, 194]) { S.rect(x, 18, 3, 10, C.st1); S.poly([[x, 18], [x + 1, 13], [x + 3, 18]], C.st1); } S.rect(182, 10, 2, 16, C.st3); }
+// titre
+const tt = { family: 'Georgia, "Times New Roman", serif', weight: 'bold', outline: C.ink, drop: '#0a0d16' };
+text(S, 'NOX INDUSTRIA', 106, 21, 26, '#efe2c4', { ...tt, sizes: [31, 22, 22, 22, 31, 22, 22, 22, 22, 22, 22, 22, 22], spacing: 1, shade: '#b9a67e', shadeAt: .55 });
+text(S, 'ASCENSION', 137, 55, 14, C.or1, { family: 'Arial Black, Arial, sans-serif', weight: 'bold', spacing: 8, outline: C.ink, drop: '#7a3a10' });
+S.rect(110, 62, 24, 1, C.or1); S.rect(110, 63, 24, 1, C.or0); S.rect(232, 62, 24, 1, C.or1); S.rect(232, 63, 24, 1, C.or0);
+// liste de fonctionnalités (icônes ; le texte est dessiné net en haute résolution)
+[icons.swords, () => icons.gear(C.or1, C.or0, 6), icons.bars, icons.inf].forEach((ic, i) => { const sp = ic(); S.x.drawImage(sp.c, 355 - (sp.c.width >> 1), 52 + i * 21 - (sp.c.height >> 1)); if (i < 3) S.rect(348, 62 + i * 21.5 | 0, 66, 1, '#3a4766'); });
+// ---------------- bandeau du bas ----------------
+S.rect(0, SKY_H, W, H - SKY_H, '#0c111d'); S.rect(0, SKY_H, W, 1, C.ink);
+function frame(x, y, w, h) { S.rect(x, y, w, h, C.pn); S.rect(x + 1, y, w - 2, 1, C.br1); S.rect(x + 1, y + h - 1, w - 2, 1, C.br1); S.rect(x, y + 1, 1, h - 2, C.br1); S.rect(x + w - 1, y + 1, 1, h - 2, C.br1); S.rect(x + 2, y + 2, w - 4, 1, C.br0); S.rect(x + 2, y + h - 3, w - 4, 1, C.br0); S.rect(x + 2, y + 2, 1, h - 4, C.br0); S.rect(x + w - 3, y + 2, 1, h - 4, C.br0); for (const [cx, cy] of [[x + 1, y + 1], [x + w - 2, y + 1], [x + 1, y + h - 2], [x + w - 2, y + h - 2]]) S.px(cx, cy, C.br2); }
+// panneau gauche : combat
+frame(4, 170, 146, 58);
+{ const X0 = 7, Y0 = 173, w = 140, h = 52;
+  S.rect(X0, Y0, w, h, '#1a1322'); for (let y = 0; y < 30; y++) for (let x = 0; x < w; x += 8) S.px(X0 + x + (y % 6 < 3 ? 0 : 4), Y0 + y, (x + y) % 5 ? '#241a2c' : '#1a1322');
+  S.rect(X0 + 12, Y0 + 5, 9, 11, C.w1); S.rect(X0 + 13, Y0 + 6, 7, 9, C.w2); S.rect(X0 + 16, Y0 + 5, 1, 11, C.wd1); S.rect(X0 + 12, Y0 + 10, 9, 1, C.wd1); S.rect(X0 + 25, Y0 + 12, 6, 8, C.w1); S.rect(X0 + 26, Y0 + 13, 4, 6, C.w2);
+  S.rect(X0 + 90, Y0 + 3, 1, 22, C.cape0); for (let x = 0; x < 40; x += 10) { S.rect(X0 + 70 + x, Y0 + 2, 1, 26, '#2c2438'); } S.rect(X0 + 70, Y0 + 8, 40, 1, '#2c2438'); S.rect(X0 + 70, Y0 + 18, 40, 1, '#2c2438');
+  S.rect(X0 + 2, Y0 + 22, 3, 28, C.or0); S.rect(X0 + 2, Y0 + 22, 1, 28, C.or2); S.rect(X0 + 2, Y0 + 26, 14, 3, C.or0); S.rect(X0 + 2, Y0 + 26, 14, 1, C.or1);
+  // sol
+  for (let y = 32; y < h; y++) { for (let x = 0; x < w; x++) { const t = (y - 32) / (h - 32); S.px(X0 + x, Y0 + y, (x * 3 + y * 7) % 11 < 1 ? C.wd3 : t < .4 ? '#4e3624' : '#6a4630'); } }
+  for (let k = 0; k <= 14; k++) S.line(X0 + 70 + (k - 7) * 6, Y0 + 32, X0 + 70 + (k - 7) * 14, Y0 + h - 1, '#4a3220');
+  for (const y of [38, 45, 52]) S.rect(X0, Y0 + y, w, 1, '#4a3220'); S.dith(X0, Y0 + 34, w, 16, C.or0, 1);
+  S.rect(X0 + 112, Y0 + 44, 28, 8, C.wd1); S.rect(X0 + 112, Y0 + 44, 28, 2, C.wd3);
+  const sc = (spr, k, x, y) => S.x.drawImage(spr.c, x, y, Math.round(spr.c.width * k), Math.round(spr.c.height * k));
+  S.x.drawImage(miniHero().c, X0 + 8, Y0 + 12); sc(spider(), .62, X0 + 58, Y0 + 24); sc(golem(), .62, X0 + 96, Y0 + 6);
+  S.rect(X0 + 60, Y0 + 19, 26, 3, C.red1); S.rect(X0 + 60, Y0 + 19, 26, 1, C.red2); S.rect(X0 + 98, Y0 + 8, 38, 3, C.red1); S.rect(X0 + 98, Y0 + 8, 38, 1, C.red2); }
+// panneau central : amélioration
+frame(156, 170, 130, 58);
+[[169, 0], [206, 1], [243, 0]].forEach(([x, sel], i) => {
+  const y = 184, w = 30, h = 35; S.rect(x, y, w, h, sel ? '#2a2216' : '#1a2032'); S.rect(x + 1, y, w - 2, 1, sel ? C.or1 : C.grey2); S.rect(x + 1, y + h - 1, w - 2, 1, sel ? C.or1 : C.grey2); S.rect(x, y + 1, 1, h - 2, sel ? C.or1 : C.grey2); S.rect(x + w - 1, y + 1, 1, h - 2, sel ? C.or1 : C.grey2);
+  if (sel) { S.rect(x + 1, y + 1, w - 2, 1, C.or2); S.rect(x + 1, y + 1, 1, h - 2, C.or2); S.dith(x - 3, y - 3, w + 6, h + 6, C.or1, 1); }
+  S.rect(x + 2, y + h - 7, w - 4, 5, sel ? '#4a3a1c' : '#2a3040');
+  const ic = [icons.bullets, () => icons.gear(C.or1, C.or0, 9), icons.flask][i](); S.x.drawImage(ic.c, x + (w - ic.c.width) / 2 | 0, y + (h - 6 - ic.c.height) / 2 + 1 | 0); });
+// panneau droit : carte
+frame(291, 170, 126, 58);
+{ for (let y = 0; y < 52; y += 6) for (let x = 0; x < 120; x++) if ((x + y * 3) % 24 < 3) S.px(294 + x, 173 + y + ((x >> 2) & 1) * 2, '#161e30');
+  const path = [[307, 207], [316, 200], [326, 197], [334, 204], [348, 207], [358, 202], [368, 199], [382, 206], [398, 196]];
+  for (let i = 0; i < path.length - 1; i++) { S.line(path[i][0], path[i][1], path[i + 1][0], path[i + 1][1], C.br2); S.line(path[i][0], path[i][1] + 1, path[i + 1][0], path[i + 1][1] + 1, C.br0); }
+  S.line(348, 207, 348, 192, C.br2); S.line(349, 207, 349, 192, C.br0); S.rect(346, 205, 5, 5, C.br2); S.rect(347, 206, 3, 3, C.pn);
+  const node = (x, y, ic, boss) => { S.rect(x - 7, y - 7, 15, 15, boss ? '#6a2a1c' : C.pn); const col = boss ? C.or1 : C.br2; S.rect(x - 7, y - 7, 15, 1, col); S.rect(x - 7, y + 7, 15, 1, col); S.rect(x - 7, y - 7, 1, 15, col); S.rect(x + 7, y - 7, 1, 15, col); if (boss) S.dith(x - 10, y - 10, 21, 21, C.or0, 3); S.x.drawImage(ic.c, x - (ic.c.width >> 1), y - (ic.c.height >> 1)); };
+  node(307, 207, icons.swords()); node(326, 197, icons.swords()); node(348, 190, icons.quest()); node(368, 199, icons.basket()); node(398, 196, icons.skull(), true); S.disc(382, 206, 1, C.grey2); }
+// vignette légère
+for (let y = 0; y < SKY_H; y++) for (let x = 0; x < W; x++) { const dx = (x - W / 2) / (W / 2), dy = (y - SKY_H / 2) / (SKY_H / 2), d = dx * dx + dy * dy; if (d > 1.1 && BAYER[(y & 3) * 4 + (x & 3)] < (d - 1.1) * 10) S.px(x, y, C.ink); }
+
+const K = 4, key = document.getElementById('key'); key.width = W * K; key.height = H * K; const kx = key.getContext('2d'); kx.imageSmoothingEnabled = false; kx.drawImage(S.c, 0, 0, W * K, H * K);
+const ui = (str, x, y, size, align = 'left', maxW = 180) => { kx.font = `${size}px "Trebuchet MS", "Segoe UI", Verdana, "DejaVu Sans", sans-serif`; kx.textAlign = align; kx.textBaseline = 'alphabetic'; kx.fillStyle = 'rgba(8,10,20,.85)'; kx.fillText(str, x + 2, y + 2, maxW); kx.fillStyle = '#f4f1e8'; kx.fillText(str, x, y, maxW); };
+[['Roguelike', 'en temps réel'], ['Construisez', 'votre équipement'], ['Progressez', 'entre les parties'], ['Une tour générée', 'à chaque tentative']].forEach((l, i) => { ui(l[0], 1478, 198 + i * 85, 25, 'left', 172); ui(l[1], 1478, 226 + i * 85, 25, 'left', 172); });
+ui('Choisissez une amélioration', 883, 714, 24, 'center', 300);
+
+// ---------------- planche d'éléments ----------------
+const sheet = document.getElementById('sheet');
+function add(spr, scale, cap) { const f = document.createElement('figure'); f.className = 'card'; spr.c.style.width = spr.c.width * scale + 'px'; f.appendChild(spr.c); const t = document.createElement('figcaption'); t.textContent = cap; f.appendChild(t); sheet.appendChild(f); }
+add(hero(), 5, 'Héros');
+add(spider(), 6, 'Araignée mécanique'); add(golem(), 5, 'Golem');
+add(icons.bullets(), 8, 'Munitions'); add(icons.gear(C.or1, C.or0, 9), 8, 'Engrenage'); add(icons.flask(), 8, 'Fiole');
+add(icons.swords(), 8, 'Combat'); add(icons.basket(), 8, 'Marchand'); add(icons.skull(), 8, 'Boss');
+document.getElementById('notes').innerHTML = `<b>Texte « Roguelike au tour par tour » :</b> je l'ai remplacé par « Roguelike d'action en direct », puisque tu as choisi le temps réel, pas le tour par tour.<br><b>Héros :</b> ce n'est plus Quill l'horloger : c'est ce jeune héros au manteau marron avec l'engrenage dans le dos et le pistolet à la main.<br><b>Pas pixel pour pixel :</b> la composition, les couleurs et les éléments suivent l'image, mais je dessine en code : les formes ne sont jamais identiques à l'original.`;
+})();
+</script>
+</body>
+</html>
